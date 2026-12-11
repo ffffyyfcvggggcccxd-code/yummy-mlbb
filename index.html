@@ -129,6 +129,7 @@ video{width:100%;max-height:480px;background:#000;border-radius:10px;margin-top:
 
 <section id="profile" class="page">
  <h2>My Profile</h2>
+
  <div class="card">
   <h3>Account</h3>
   <div id="authStatus" class="status">Account အခြေအနေ စစ်ဆေးနေသည်...</div>
@@ -143,12 +144,19 @@ video{width:100%;max-height:480px;background:#000;border-radius:10px;margin-top:
  </div>
 
  <div class="card">
+  <h3 class="gold">Push Notification</h3>
+  <p class="muted">ပြိုင်ပွဲသတင်းနှင့် Community အသိပေးချက်များ လက်ခံရန် ခွင့်ပြုပါ။</p>
+  <button class="goldbtn" id="notifyBtn">Notification ဖွင့်မယ်</button>
+  <p id="notifyStatus" class="status">Notification အခြေအနေ မစစ်ရသေးပါ။</p>
+ </div>
+
+ <div class="card">
   <div class="avatar" style="margin:auto;width:70px;height:70px;font-size:25px">Y</div>
   <h3 id="displayName" style="text-align:center;margin-top:12px">Yummy Player</h3>
   <input id="newName" maxlength="30" placeholder="ကိုယ့်နာမည်">
   <button class="goldbtn" id="saveNameBtn">Profile သိမ်းမယ်</button>
   <hr>
-  <p class="muted">Yummy MLBB App • Version 1.1</p>
+  <p class="muted">Yummy MLBB App • Version 1.2</p>
  </div>
 </section>
 
@@ -175,6 +183,10 @@ import {
  onSnapshot,query,orderBy,serverTimestamp
 } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js";
 
+import {
+ getMessaging,getToken,onMessage,isSupported
+} from "https://www.gstatic.com/firebasejs/13.5.0/firebase-messaging.js";
+
 const firebaseConfig = {
  apiKey:"AIzaSyD_aCPPBZ6fTH56A7ghHCY5owLALVM15kY",
  authDomain:"yummy-mlbb-1c669.firebaseapp.com",
@@ -184,6 +196,9 @@ const firebaseConfig = {
  appId:"1:566180371191:web:06e886f6f2225aeb3391f2"
 };
 
+const VAPID_PUBLIC_KEY =
+ "BJhMjRoXKYQbCBs-Zsh4J1TmVVXmV2MfYGyH3jdyyJj74Dn0A9no1WpaP8EJPnTMpLqX7V0m5qt8F3JoFKuxiSY";
+
 const app=initializeApp(firebaseConfig);
 const auth=getAuth(app);
 const db=getFirestore(app);
@@ -192,11 +207,25 @@ const $=id=>document.getElementById(id);
 let currentUser=null;
 let currentName="Yummy Player";
 let postUnsubs=[];
+let messaging=null;
+let swRegistration=null;
 
 function showMessage(id,message){
  $(id).textContent=message;
 }
 
+// Service Worker ကို အရင် Register လုပ်ထားမယ်
+if("serviceWorker" in navigator && location.protocol==="https:"){
+ navigator.serviceWorker.register("./sw.js")
+  .then(reg=>{
+   swRegistration=reg;
+  })
+  .catch(error=>{
+   console.error("Service Worker:",error);
+  });
+}
+
+// Navigation
 document.querySelectorAll(".nav").forEach(btn=>{
  btn.addEventListener("click",()=>{
   document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
@@ -235,6 +264,127 @@ $("logoutBtn").addEventListener("click",async()=>{
  catch(e){showMessage("authMessage","Logout မအောင်မြင်ပါ။");}
 });
 
+// Profile name
+async function loadProfileName(){
+ if(!currentUser)return;
+ try{
+  const snap=await getDoc(doc(db,"users",currentUser.uid));
+  if(snap.exists()&&snap.data().name){
+   currentName=snap.data().name;
+   $("displayName").textContent=currentName;
+  }
+ }catch(e){console.error(e);}
+}
+
+// Notification အခြေအနေ
+function updateNotificationStatus(){
+ if(!("Notification" in window)){
+  showMessage("notifyStatus","ဒီ Browser မှာ Notification မရနိုင်ပါ။");
+  return;
+ }
+ if(Notification.permission==="granted"){
+  showMessage("notifyStatus","Notification ခွင့်ပြုထားပြီးပါပြီ။");
+ }else if(Notification.permission==="denied"){
+  showMessage("notifyStatus","Notification ကို Browser Settings မှာ ပိတ်ထားပါတယ်။");
+ }else{
+  showMessage("notifyStatus","Notification ခွင့်ပြုချက် မပေးရသေးပါ။");
+ }
+}
+
+// Notification ကို အသုံးပြုသူကိုယ်တိုင် ဖွင့်မယ်
+$("notifyBtn").addEventListener("click",async()=>{
+ if(!currentUser){
+  showMessage("notifyStatus","အရင်ဆုံး Account Login ဝင်ပါ။");
+  return;
+ }
+
+ if(!("Notification" in window)){
+  showMessage("notifyStatus","ဒီ Browser မှာ Notification မရနိုင်ပါ။");
+  return;
+ }
+
+ if(!("serviceWorker" in navigator)){
+  showMessage("notifyStatus","ဒီ Browser မှာ Service Worker မရနိုင်ပါ။");
+  return;
+ }
+
+ $("notifyBtn").disabled=true;
+ showMessage("notifyStatus","Notification ပြင်ဆင်နေသည်...");
+
+ try{
+  const supported=await isSupported();
+  if(!supported){
+   showMessage("notifyStatus","ဒီ Browser သို့မဟုတ် ဖုန်းမှာ FCM မထောက်ပံ့ပါ။");
+   return;
+  }
+
+  const permission=await Notification.requestPermission();
+
+  if(permission!=="granted"){
+   showMessage("notifyStatus","Notification ခွင့်ပြုချက် မရရှိပါ။");
+   return;
+  }
+
+  if(!swRegistration){
+   swRegistration=await navigator.serviceWorker.register("./sw.js");
+  }
+
+  await navigator.serviceWorker.ready;
+
+  if(!messaging){
+   messaging=getMessaging(app);
+  }
+
+  const token=await getToken(messaging,{
+   vapidKey:VAPID_PUBLIC_KEY,
+   serviceWorkerRegistration:swRegistration
+  });
+
+  if(!token){
+   showMessage("notifyStatus","FCM Token မရရှိပါ။ ထပ်ကြိုးစားပါ။");
+   return;
+  }
+
+  await setDoc(doc(db,"users",currentUser.uid),{
+   fcmToken:token,
+   notificationEnabled:true,
+   notificationUpdatedAt:serverTimestamp()
+  },{merge:true});
+
+  showMessage("notifyStatus","Notification ဖွင့်ပြီးပါပြီ။ Token ကို Firebase မှာ သိမ်းပြီးပါပြီ။");
+  $("notifyBtn").textContent="Notification ဖွင့်ပြီး";
+
+ }catch(error){
+  console.error("Notification setup:",error);
+  showMessage("notifyStatus","ဖွင့်မရပါ။ Internet၊ Firebase Messaging နဲ့ VAPID Key ကို စစ်ပါ။");
+ }finally{
+  $("notifyBtn").disabled=false;
+ }
+});
+
+// App ဖွင့်ထားချိန် ဝင်လာတဲ့ Notification
+async function setupForegroundMessages(){
+ try{
+  if(!await isSupported())return;
+  if(!messaging)messaging=getMessaging(app);
+
+  onMessage(messaging,payload=>{
+   const title=payload.notification?.title||"Yummy MLBB";
+   const body=payload.notification?.body||"အသိပေးချက်အသစ် ရောက်ရှိလာပါပြီ။";
+   showMessage("notifyStatus",title+" — "+body);
+
+   if(Notification.permission==="granted"){
+    new Notification(title,{body});
+   }
+  });
+ }catch(error){
+  console.error("Foreground messaging:",error);
+ }
+}
+
+setupForegroundMessages();
+updateNotificationStatus();
+
 // Auth State
 onAuthStateChanged(auth,async user=>{
  currentUser=user;
@@ -250,20 +400,10 @@ onAuthStateChanged(auth,async user=>{
   currentName="Yummy Player";
   $("displayName").textContent=currentName;
  }
+ updateNotificationStatus();
 });
 
-// Profile name
-async function loadProfileName(){
- if(!currentUser)return;
- try{
-  const snap=await getDoc(doc(db,"users",currentUser.uid));
-  if(snap.exists()&&snap.data().name){
-   currentName=snap.data().name;
-   $("displayName").textContent=currentName;
-  }
- }catch(e){console.error(e);}
-}
-
+// Profile name save
 $("saveNameBtn").addEventListener("click",async()=>{
  if(!currentUser){alert("Profile သိမ်းရန် Login ဝင်ပါ။");return;}
  const name=$("newName").value.trim();
@@ -393,7 +533,6 @@ function renderPost(id,p){
  commentBox.append(commentsList,form);
  card.append(head,body,actions,commentBox);
 
- // Like အရေအတွက်နှင့် ကိုယ့် Like အခြေအနေ
  const likesRef=collection(db,"posts",id,"likes");
  const unsubLikes=onSnapshot(likesRef,snap=>{
   const mine=currentUser&&snap.docs.some(d=>d.id===currentUser.uid);
@@ -402,7 +541,6 @@ function renderPost(id,p){
  },e=>console.error("Like:",e));
  postUnsubs.push(unsubLikes);
 
- // Comment အရေအတွက်နှင့် Comment စာရင်း
  const commentsRef=query(collection(db,"posts",id,"comments"),orderBy("createdAt","asc"));
  const unsubComments=onSnapshot(commentsRef,snap=>{
   commentBtn.textContent="💬 Comment "+snap.size;
@@ -428,7 +566,6 @@ function renderPost(id,p){
  },e=>console.error("Comments:",e));
  postUnsubs.push(unsubComments);
 
- // View count - Login ဝင်ထားသူတစ်ယောက်ကို Post တစ်ခုမှာ တစ်ကြိမ်
  const viewsRef=collection(db,"posts",id,"views");
  const unsubViews=onSnapshot(viewsRef,snap=>{
   viewBtn.textContent="👁 View "+snap.size;
@@ -528,11 +665,6 @@ $("videoBtn").addEventListener("click",()=>{
  $("videoInput").value="";
  $("videoTitle").value="";
 });
-
-// Service Worker
-if("serviceWorker" in navigator&&location.protocol.startsWith("http")){
- navigator.serviceWorker.register("./sw.js").catch(console.error);
-}
 </script>
 </body>
 </html>
