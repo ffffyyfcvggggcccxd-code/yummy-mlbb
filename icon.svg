@@ -1,0 +1,7 @@
+
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<rect width="512" height="512" rx="100" fill="#171020"/>
+<path d="M256 65 420 160 420 352 256 447 92 352 92 160Z" fill="none" stroke="#d9ac59" stroke-width="16"/>
+<text x="256" y="285" font-size="115" text-anchor="middle" font-weight="bold" fill="#d9b0ff">Y</text>
+<text x="256" y="350" font-size="42" text-anchor="middle" font-weight="bold" fill="#e7bd68">MLBB</text>
+</svg>

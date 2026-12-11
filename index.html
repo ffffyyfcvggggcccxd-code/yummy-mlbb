@@ -1,0 +1,538 @@
+
+<!DOCTYPE html>
+<html lang="my">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#120d1d">
+<title>Yummy MLBB ပြိုင်ပွဲ</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0d0a13;color:#fff;font-family:Arial,sans-serif;padding-bottom:85px}
+header{position:sticky;top:0;z-index:5;background:#171020;padding:16px;border-bottom:1px solid #392b4a}
+.logo{font-size:22px;font-weight:900;color:#d9b0ff}
+.logo span{color:#e7bd68}
+main{max-width:650px;margin:auto;padding:14px}
+.page{display:none}
+.page.active{display:block}
+.hero{padding:23px 18px;border-radius:17px;background:linear-gradient(135deg,#44236c,#171020);border:1px solid #78509d;margin-bottom:20px}
+.hero h1{font-size:25px;margin-bottom:10px;color:#f0d59d}
+.hero p{font-size:13px;line-height:1.7;color:#ddd}
+.card{background:#191421;border:1px solid #34273f;border-radius:14px;padding:15px;margin-bottom:13px}
+h2{font-size:18px;margin:18px 0 12px}
+h3{font-size:16px;margin-bottom:10px}
+.gold{color:#e7bd68}
+input,textarea,select{width:100%;padding:12px;margin:7px 0;background:#0e0b15;color:#fff;border:1px solid #49375b;border-radius:9px;font-size:14px}
+textarea{min-height:75px;resize:vertical}
+button{padding:10px 13px;border:0;border-radius:9px;background:#9560d1;color:white;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.5}
+.goldbtn{background:#d9ac59;color:#171020}
+.muted{font-size:12px;color:#a99db5;line-height:1.7}
+.posthead{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.avatar{width:40px;height:40px;flex-shrink:0;border-radius:50%;background:linear-gradient(135deg,#a66ce2,#d9ac59);display:grid;place-items:center;font-weight:bold;color:#180f20}
+.posttext{white-space:pre-wrap;line-height:1.7;font-size:14px;overflow-wrap:anywhere}
+.bottom{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:space-around;background:#191421;border-top:1px solid #40304e;padding:9px 2px calc(9px + env(safe-area-inset-bottom));z-index:10}
+.nav{background:none;color:#a99db5;font-size:10px;padding:5px 3px;display:flex;flex-direction:column;align-items:center;gap:4px}
+.nav b{font-size:20px}
+.nav.active{color:#d9b0ff}
+.empty{text-align:center;color:#9e91a9;padding:25px}
+.tag{display:inline-block;background:#332443;color:#e0c2ff;border-radius:20px;padding:5px 9px;font-size:11px;margin:3px}
+hr{border:0;border-top:1px solid #40304e;margin:15px 0}
+.status{padding:10px;border-radius:9px;background:#251833;margin:10px 0;font-size:12px;line-height:1.6}
+.post-actions{display:flex;justify-content:space-between;gap:4px;margin-top:14px;padding-top:11px;border-top:1px solid #40304e}
+.action{background:transparent;color:#bdb1c9;padding:8px 5px;font-size:12px;flex:1;white-space:nowrap}
+.action.liked{color:#ff668b}
+.action:active{transform:scale(.97)}
+.comment-box{display:none;margin-top:12px;padding-top:10px;border-top:1px solid #40304e}
+.comment-box.open{display:block}
+.comment{padding:9px 0;border-bottom:1px solid #30253a;font-size:13px;line-height:1.6}
+.comment b{color:#d9b0ff}
+.comment-form{display:flex;gap:7px;margin-top:10px}
+.comment-form input{margin:0;min-width:0}
+.comment-form button{flex-shrink:0}
+video{width:100%;max-height:480px;background:#000;border-radius:10px;margin-top:10px}
+.feed-label{font-size:11px;color:#d9ac59;letter-spacing:1px;margin-bottom:10px}
+</style>
+</head>
+
+<body>
+<header>
+ <div class="logo">YUMMY <span>MLBB ပြိုင်ပွဲ</span></div>
+</header>
+
+<main>
+
+<section id="home" class="page active">
+ <div class="hero">
+  <h1>Yummy MLBB ပြိုင်ပွဲ</h1>
+  <p>MLBB ကစားသမားများအတွက် Community၊ ပြိုင်ပွဲနှင့် Gameplay များ</p>
+  <span class="tag">MLBB</span>
+  <span class="tag">TOURNAMENT</span>
+  <span class="tag">COMMUNITY</span>
+ </div>
+
+ <h2>Community Feed</h2>
+
+ <div class="card">
+  <h3>Post တင်ရန်</h3>
+  <textarea id="postInput" maxlength="1500" placeholder="Yummy MLBB မှာ ဘာမျှဝေချင်လဲ..."></textarea>
+  <button class="goldbtn" id="postBtn">Post တင်မယ်</button>
+  <p class="muted">Post တင်ရန် Account ဝင်ထားပါ။</p>
+ </div>
+
+ <div id="posts">
+  <div class="empty">Post များ ဖတ်နေသည်...</div>
+ </div>
+</section>
+
+<section id="videos" class="page">
+ <h2>Gameplay Videos</h2>
+ <div class="card">
+  <h3>Gameplay Video</h3>
+  <input type="file" id="videoInput" accept="video/*">
+  <input id="videoTitle" maxlength="100" placeholder="Video အကြောင်းရေးပါ">
+  <button class="goldbtn" id="videoBtn">Preview ကြည့်မယ်</button>
+  <p class="muted">ဒီနေရာမှာ လက်ရှိဖုန်းထဲက Video ကိုသာ Preview ကြည့်နိုင်ပါတယ်။ Online Video တင်ခြင်း မပါသေးပါ။</p>
+ </div>
+ <div id="videosList"></div>
+</section>
+
+<section id="players" class="page">
+ <h2>Player Finder</h2>
+ <div class="card">
+  <input id="pname" maxlength="30" placeholder="Player Name">
+  <select id="rank">
+   <option>Warrior</option><option>Elite</option><option>Master</option>
+   <option>Grandmaster</option><option>Epic</option><option>Legend</option><option>Mythic</option>
+  </select>
+  <select id="role">
+   <option>Tank</option><option>Fighter</option><option>Assassin</option>
+   <option>Mage</option><option>Marksman</option><option>Support</option>
+  </select>
+  <button class="goldbtn" id="playerBtn">Register</button>
+  <p class="muted">Player စာရင်းသွင်းရန် Login ဝင်ထားပါ။</p>
+ </div>
+ <div id="playersList"><div class="empty">Player များ ဖတ်နေသည်...</div></div>
+</section>
+
+<section id="events" class="page">
+ <h2>Tournament</h2>
+ <div class="card">
+  <h3 class="gold">Yummy MLBB Arena</h3>
+  <p class="muted">ပြိုင်ပွဲကြေညာချက်များ၊ စာရင်းသွင်းခြင်းနှင့် ပွဲရလဒ်များ</p>
+  <div class="empty">လက်ရှိ ပြိုင်ပွဲ မရှိသေးပါ။</div>
+ </div>
+</section>
+
+<section id="profile" class="page">
+ <h2>My Profile</h2>
+ <div class="card">
+  <h3>Account</h3>
+  <div id="authStatus" class="status">Account အခြေအနေ စစ်ဆေးနေသည်...</div>
+  <div id="authForms">
+   <input id="email" type="email" placeholder="Email address">
+   <input id="password" type="password" placeholder="Password (အနည်းဆုံး ၆ လုံး)">
+   <button class="goldbtn" id="signupBtn">Account ဖွင့်မယ်</button>
+   <button id="loginBtn">Login ဝင်မယ်</button>
+  </div>
+  <button id="logoutBtn" style="display:none">Logout</button>
+  <p id="authMessage" class="muted"></p>
+ </div>
+
+ <div class="card">
+  <div class="avatar" style="margin:auto;width:70px;height:70px;font-size:25px">Y</div>
+  <h3 id="displayName" style="text-align:center;margin-top:12px">Yummy Player</h3>
+  <input id="newName" maxlength="30" placeholder="ကိုယ့်နာမည်">
+  <button class="goldbtn" id="saveNameBtn">Profile သိမ်းမယ်</button>
+  <hr>
+  <p class="muted">Yummy MLBB App • Version 1.1</p>
+ </div>
+</section>
+
+</main>
+
+<nav class="bottom">
+ <button class="nav active" data-page="home"><b>⌂</b>Home</button>
+ <button class="nav" data-page="videos"><b>▶</b>Videos</button>
+ <button class="nav" data-page="players"><b>♙</b>Players</button>
+ <button class="nav" data-page="events"><b>🏆</b>Events</button>
+ <button class="nav" data-page="profile"><b>◉</b>Profile</button>
+</nav>
+
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js";
+
+import {
+ getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,
+ signOut,onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js";
+
+import {
+ getFirestore,collection,addDoc,doc,setDoc,getDoc,deleteDoc,
+ onSnapshot,query,orderBy,serverTimestamp
+} from "https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js";
+
+const firebaseConfig = {
+ apiKey:"AIzaSyD_aCPPBZ6fTH56A7ghHCY5owLALVM15kY",
+ authDomain:"yummy-mlbb-1c669.firebaseapp.com",
+ projectId:"yummy-mlbb-1c669",
+ storageBucket:"yummy-mlbb-1c669.firebasestorage.app",
+ messagingSenderId:"566180371191",
+ appId:"1:566180371191:web:06e886f6f2225aeb3391f2"
+};
+
+const app=initializeApp(firebaseConfig);
+const auth=getAuth(app);
+const db=getFirestore(app);
+const $=id=>document.getElementById(id);
+
+let currentUser=null;
+let currentName="Yummy Player";
+let postUnsubs=[];
+
+function showMessage(id,message){
+ $(id).textContent=message;
+}
+
+document.querySelectorAll(".nav").forEach(btn=>{
+ btn.addEventListener("click",()=>{
+  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+  $(btn.dataset.page).classList.add("active");
+  document.querySelectorAll(".nav").forEach(b=>b.classList.remove("active"));
+  btn.classList.add("active");
+ });
+});
+
+// Account ဖွင့်ခြင်း
+$("signupBtn").addEventListener("click",async()=>{
+ const email=$("email").value.trim();
+ const password=$("password").value;
+ if(!email||!password){showMessage("authMessage","Email နဲ့ Password ဖြည့်ပါ။");return;}
+ if(password.length<6){showMessage("authMessage","Password အနည်းဆုံး ၆ လုံးထားပါ။");return;}
+ try{
+  await createUserWithEmailAndPassword(auth,email,password);
+  showMessage("authMessage","Account ဖွင့်ပြီးပါပြီ။");
+ }catch(e){showMessage("authMessage","Account ဖွင့်မရပါ။ Email ကိုစစ်ပြီး ထပ်ကြိုးစားပါ။");}
+});
+
+// Login
+$("loginBtn").addEventListener("click",async()=>{
+ const email=$("email").value.trim();
+ const password=$("password").value;
+ if(!email||!password){showMessage("authMessage","Email နဲ့ Password ဖြည့်ပါ။");return;}
+ try{
+  await signInWithEmailAndPassword(auth,email,password);
+  showMessage("authMessage","Login ဝင်ပြီးပါပြီ။");
+ }catch(e){showMessage("authMessage","Login မအောင်မြင်ပါ။ Email နဲ့ Password စစ်ပါ။");}
+});
+
+// Logout
+$("logoutBtn").addEventListener("click",async()=>{
+ try{await signOut(auth);showMessage("authMessage","Logout လုပ်ပြီးပါပြီ။");}
+ catch(e){showMessage("authMessage","Logout မအောင်မြင်ပါ။");}
+});
+
+// Auth State
+onAuthStateChanged(auth,async user=>{
+ currentUser=user;
+ if(user){
+  showMessage("authStatus","Yummy MLBB Account ဝင်ထားသည်။");
+  $("authForms").style.display="none";
+  $("logoutBtn").style.display="inline-block";
+  await loadProfileName();
+ }else{
+  showMessage("authStatus","Account မဝင်ရသေးပါ။");
+  $("authForms").style.display="block";
+  $("logoutBtn").style.display="none";
+  currentName="Yummy Player";
+  $("displayName").textContent=currentName;
+ }
+});
+
+// Profile name
+async function loadProfileName(){
+ if(!currentUser)return;
+ try{
+  const snap=await getDoc(doc(db,"users",currentUser.uid));
+  if(snap.exists()&&snap.data().name){
+   currentName=snap.data().name;
+   $("displayName").textContent=currentName;
+  }
+ }catch(e){console.error(e);}
+}
+
+$("saveNameBtn").addEventListener("click",async()=>{
+ if(!currentUser){alert("Profile သိမ်းရန် Login ဝင်ပါ။");return;}
+ const name=$("newName").value.trim();
+ if(!name){alert("နာမည်ထည့်ပေးပါ။");return;}
+ try{
+  await setDoc(doc(db,"users",currentUser.uid),{
+   name:name,updatedAt:serverTimestamp()
+  },{merge:true});
+  currentName=name;
+  $("displayName").textContent=name;
+  $("newName").value="";
+  alert("Profile သိမ်းပြီးပါပြီ။");
+ }catch(e){alert("Profile သိမ်းမရပါ။ Rules ကို စစ်ဆေးရန်လိုနိုင်ပါတယ်။");}
+});
+
+// Post တင်ခြင်း
+$("postBtn").addEventListener("click",async()=>{
+ if(!currentUser){alert("Post တင်ရန် Login ဝင်ပါ။");return;}
+ const text=$("postInput").value.trim();
+ if(!text){alert("စာသားရေးပေးပါ။");return;}
+ try{
+  await addDoc(collection(db,"posts"),{
+   text,userId:currentUser.uid,userName:currentName,
+   createdAt:serverTimestamp()
+  });
+  $("postInput").value="";
+  alert("Post တင်ပြီးပါပြီ။");
+ }catch(e){alert("Post တင်မရပါ။ Firestore Rules ကို စစ်ပါ။");}
+});
+
+// Post card actions
+function makeAction(label,cls,handler){
+ const b=document.createElement("button");
+ b.className=cls||"action";
+ b.textContent=label;
+ b.addEventListener("click",handler);
+ return b;
+}
+
+function clearPostListeners(){
+ postUnsubs.forEach(fn=>fn());
+ postUnsubs=[];
+}
+
+function renderPost(id,p){
+ const card=document.createElement("article");
+ card.className="card";
+
+ const head=document.createElement("div");
+ head.className="posthead";
+
+ const avatar=document.createElement("div");
+ avatar.className="avatar";
+ avatar.textContent=(p.userName||"Y").trim().charAt(0).toUpperCase();
+
+ const info=document.createElement("div");
+ const name=document.createElement("b");
+ name.textContent=p.userName||"Yummy Player";
+ const date=document.createElement("p");
+ date.className="muted";
+ date.textContent=p.createdAt?.toDate
+  ?p.createdAt.toDate().toLocaleString()
+  :"အသစ်တင်ထားသည်";
+ info.append(name,date);
+ head.append(avatar,info);
+
+ const body=document.createElement("p");
+ body.className="posttext";
+ body.textContent=p.text||"";
+
+ const actions=document.createElement("div");
+ actions.className="post-actions";
+
+ const likeBtn=makeAction("❤️ Like 0","action",async()=>{
+  if(!currentUser){alert("Like လုပ်ရန် Login ဝင်ပါ။");return;}
+  const ref=doc(db,"posts",id,"likes",currentUser.uid);
+  try{
+   const liked=await getDoc(ref);
+   if(liked.exists())await deleteDoc(ref);
+   else await setDoc(ref,{userId:currentUser.uid,createdAt:serverTimestamp()});
+  }catch(e){alert("Like လုပ်မရပါ။ Rules ကို စစ်ပါ။");}
+ });
+
+ const commentBtn=makeAction("💬 Comment 0","action",()=>{
+  commentBox.classList.toggle("open");
+ });
+
+ const viewBtn=makeAction("👁 View 0","action",()=>{});
+ const shareBtn=makeAction("↗ Share","action",async()=>{
+  const shareData={title:"Yummy MLBB",text:(p.text||"Yummy MLBB Post"),url:location.href};
+  try{
+   if(navigator.share)await navigator.share(shareData);
+   else if(navigator.clipboard){await navigator.clipboard.writeText(shareData.text+" "+shareData.url);alert("Share link Copy လုပ်ပြီးပါပြီ။");}
+   else alert("ဒီ Browser မှာ Share မရနိုင်သေးပါ။");
+  }catch(e){if(e.name!=="AbortError")alert("Share မအောင်မြင်ပါ။");}
+ });
+
+ actions.append(likeBtn,commentBtn,viewBtn,shareBtn);
+
+ const commentBox=document.createElement("div");
+ commentBox.className="comment-box";
+
+ const commentsList=document.createElement("div");
+ commentsList.className="comments-list";
+ commentsList.innerHTML='<p class="muted">မှတ်ချက်များ မရှိသေးပါ။</p>';
+
+ const form=document.createElement("div");
+ form.className="comment-form";
+ const input=document.createElement("input");
+ input.placeholder="မှတ်ချက်ရေးပါ...";
+ input.maxLength=500;
+ const send=makeAction("ပို့မယ်","",async()=>{
+  if(!currentUser){alert("Comment ရေးရန် Login ဝင်ပါ။");return;}
+  const text=input.value.trim();
+  if(!text)return;
+  send.disabled=true;
+  try{
+   await addDoc(collection(db,"posts",id,"comments"),{
+    text,userId:currentUser.uid,userName:currentName,
+    createdAt:serverTimestamp()
+   });
+   input.value="";
+  }catch(e){alert("Comment ပို့မရပါ။ Rules ကို စစ်ပါ။");}
+  send.disabled=false;
+ });
+ form.append(input,send);
+ commentBox.append(commentsList,form);
+ card.append(head,body,actions,commentBox);
+
+ // Like အရေအတွက်နှင့် ကိုယ့် Like အခြေအနေ
+ const likesRef=collection(db,"posts",id,"likes");
+ const unsubLikes=onSnapshot(likesRef,snap=>{
+  const mine=currentUser&&snap.docs.some(d=>d.id===currentUser.uid);
+  likeBtn.textContent=(mine?"❤️ Liked ":"❤️ Like ")+snap.size;
+  likeBtn.classList.toggle("liked",!!mine);
+ },e=>console.error("Like:",e));
+ postUnsubs.push(unsubLikes);
+
+ // Comment အရေအတွက်နှင့် Comment စာရင်း
+ const commentsRef=query(collection(db,"posts",id,"comments"),orderBy("createdAt","asc"));
+ const unsubComments=onSnapshot(commentsRef,snap=>{
+  commentBtn.textContent="💬 Comment "+snap.size;
+  commentsList.replaceChildren();
+  if(snap.empty){
+   const empty=document.createElement("p");
+   empty.className="muted";
+   empty.textContent="မှတ်ချက်မရှိသေးပါ။";
+   commentsList.append(empty);
+  }else{
+   snap.docs.slice(-30).forEach(d=>{
+    const c=d.data();
+    const row=document.createElement("div");
+    row.className="comment";
+    const who=document.createElement("b");
+    who.textContent=(c.userName||"Player")+" : ";
+    const words=document.createElement("span");
+    words.textContent=c.text||"";
+    row.append(who,words);
+    commentsList.append(row);
+   });
+  }
+ },e=>console.error("Comments:",e));
+ postUnsubs.push(unsubComments);
+
+ // View count - Login ဝင်ထားသူတစ်ယောက်ကို Post တစ်ခုမှာ တစ်ကြိမ်
+ const viewsRef=collection(db,"posts",id,"views");
+ const unsubViews=onSnapshot(viewsRef,snap=>{
+  viewBtn.textContent="👁 View "+snap.size;
+ },e=>console.error("Views:",e));
+ postUnsubs.push(unsubViews);
+
+ if(currentUser){
+  const myView=doc(db,"posts",id,"views",currentUser.uid);
+  getDoc(myView).then(snap=>{
+   if(!snap.exists()){
+    return setDoc(myView,{
+     userId:currentUser.uid,
+     viewedAt:serverTimestamp()
+    });
+   }
+  }).catch(e=>console.error("View:",e));
+ }
+
+ return card;
+}
+
+// Live Posts
+const postsQuery=query(collection(db,"posts"),orderBy("createdAt","desc"));
+onSnapshot(postsQuery,snapshot=>{
+ clearPostListeners();
+ const list=$("posts");
+ list.replaceChildren();
+ if(snapshot.empty){
+  list.innerHTML='<div class="empty">Post မရှိသေးပါ။</div>';
+  return;
+ }
+ snapshot.forEach(item=>{
+  list.append(renderPost(item.id,item.data()));
+ });
+},error=>{
+ $("posts").innerHTML='<div class="empty">Post မဖတ်နိုင်ပါ။ Internet သို့မဟုတ် Rules ကို စစ်ပါ။</div>';
+ console.error(error);
+});
+
+// Player Register
+$("playerBtn").addEventListener("click",async()=>{
+ if(!currentUser){alert("Player Register လုပ်ရန် Login ဝင်ပါ။");return;}
+ const name=$("pname").value.trim();
+ if(!name){alert("Player Name ထည့်ပါ။");return;}
+ try{
+  await addDoc(collection(db,"players"),{
+   name,rank:$("rank").value,role:$("role").value,
+   userId:currentUser.uid,createdAt:serverTimestamp()
+  });
+  $("pname").value="";
+  alert("Player Register လုပ်ပြီးပါပြီ။");
+ }catch(e){alert("Register မအောင်မြင်ပါ။ Rules ကို စစ်ပါ။");}
+});
+
+// Live Players
+const playersQuery=query(collection(db,"players"),orderBy("createdAt","desc"));
+onSnapshot(playersQuery,snapshot=>{
+ const list=$("playersList");
+ list.replaceChildren();
+ if(snapshot.empty){
+  list.innerHTML='<div class="empty">Player မရှိသေးပါ။</div>';
+  return;
+ }
+ snapshot.forEach(item=>{
+  const p=item.data();
+  const card=document.createElement("div");
+  card.className="card";
+  const name=document.createElement("b");
+  name.textContent=p.name||"Player";
+  const info=document.createElement("p");
+  info.className="muted";
+  info.textContent=(p.rank||"")+" • "+(p.role||"");
+  card.append(name,info);
+  list.append(card);
+ });
+},error=>{
+ $("playersList").innerHTML='<div class="empty">Player စာရင်း မဖတ်နိုင်ပါ။</div>';
+ console.error(error);
+});
+
+// Local Video Preview
+$("videoBtn").addEventListener("click",()=>{
+ const file=$("videoInput").files[0];
+ if(!file){alert("Video ရွေးပေးပါ။");return;}
+ if(file.size>30*1024*1024){alert("30MB အောက် Video ကိုရွေးပါ။");return;}
+ const url=URL.createObjectURL(file);
+ const card=document.createElement("div");
+ card.className="card";
+ const title=document.createElement("p");
+ title.textContent=$("videoTitle").value.trim()||"Yummy MLBB Gameplay";
+ const video=document.createElement("video");
+ video.controls=true;
+ video.playsInline=true;
+ video.src=url;
+ card.append(title,video);
+ $("videosList").prepend(card);
+ $("videoInput").value="";
+ $("videoTitle").value="";
+});
+
+// Service Worker
+if("serviceWorker" in navigator&&location.protocol.startsWith("http")){
+ navigator.serviceWorker.register("./sw.js").catch(console.error);
+}
+</script>
+</body>
+</html>
